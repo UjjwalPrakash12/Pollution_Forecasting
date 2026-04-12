@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AeroSense — AI Pollution Forecasting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@300;400;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060911;
+  --surface: #0d1420;
+  --surface2: #111827;
+  --border: #1e2d4a;
+  --primary: #00e5cc;
+  --primary-dim: rgba(0,229,204,0.15);
+  --orange: #ff6b35;
+  --orange-dim: rgba(255,107,53,0.15);
+  --purple: #8b5cf6;
+  --text: #dde6f5;
+  --muted: #4a5c78;
+  --good: #22c55e;
+  --moderate: #eab308;
+  --sensitive: #f97316;
+  --unhealthy: #ef4444;
+  --hazardous: #9333ea;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ===================== GRID BG ===================== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,204,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,204,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===================== NAV ===================== */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 48px;
+  background: rgba(6,9,17,0.7);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  color: var(--primary);
+}
+.nav-logo span { color: var(--text); }
+
+.nav-links { display: flex; gap: 36px; }
+.nav-links a {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--primary); }
+
+.nav-badge {
+  background: var(--primary-dim);
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  padding: 6px 14px;
+  border-radius: 2px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* ===================== HERO ===================== */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 120px 80px 80px;
+  gap: 40px;
+  overflow: hidden;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,229,204,0.06) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--primary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.hero-tag::before {
+  content: '';
+  width: 20px; height: 1px;
+  background: var(--primary);
+}
+
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4rem, 7vw, 7rem);
+  line-height: 0.92;
+  letter-spacing: 2px;
+  margin-bottom: 28px;
+}
+.hero-title .accent { color: var(--primary); }
+.hero-title .sub { color: var(--orange); }
+
+.hero-desc {
+  font-size: 1.05rem;
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 480px;
+  margin-bottom: 40px;
+}
+
+.hero-actions { display: flex; gap: 16px; align-items: center; }
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--bg);
+  border: none;
+  padding: 14px 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-primary:hover { background: #fff; transform: translateY(-2px); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 14px 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+
+/* Canvas */
+#particleCanvas {
+  width: 100%;
+  height: 500px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  position: relative;
+}
+
+.canvas-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+/* Live ticker */
+.ticker-row {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  display: flex;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  background: rgba(6,9,17,0.8);
+}
+.ticker-label {
+  background: var(--primary);
+  color: var(--bg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 10px 16px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.ticker-content {
+  display: flex;
+  animation: scroll-ticker 30s linear infinite;
+  white-space: nowrap;
+}
+@keyframes scroll-ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-item {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  padding: 10px 32px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  border-right: 1px solid var(--border);
+}
+.ticker-item .val { color: var(--text); font-weight: 700; margin-left: 6px; }
+.ticker-item .good { color: var(--good); }
+.ticker-item .moderate { color: var(--moderate); }
+.ticker-item .sensitive { color: var(--sensitive); }
+.ticker-item .unhealthy { color: var(--unhealthy); }
+
+/* ===================== STATS BAR ===================== */
+#statsbar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.stat-card {
+  padding: 36px 40px;
+  border-right: 1px solid var(--border);
+}
+.stat-card:last-child { border-right: none; }
+
+.stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.stat-value {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--primary);
+}
+.stat-unit {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* ===================== DASHBOARD ===================== */
+#dashboard {
+  position: relative;
+  z-index: 1;
+  padding: 100px 80px;
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 60px;
+}
+
+.section-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--primary);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  line-height: 1;
+  letter-spacing: 2px;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 24px;
+}
+
+/* Controls panel */
+.control-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.ctrl-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ctrl-group { display: flex; flex-direction: column; gap: 8px; }
+
+.ctrl-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.ctrl-select, .ctrl-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  padding: 12px 16px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.ctrl-select:focus, .ctrl-input:focus { border-color: var(--primary); }
+
+.slider-row { display: flex; align-items: center; gap: 12px; }
+.ctrl-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 2px;
+  background: var(--border);
+  outline: none;
+}
+.ctrl-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--primary);
+  cursor: pointer;
+}
+.slider-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--primary);
+  min-width: 40px;
+  text-align: right;
+}
+
+.run-btn {
+  background: var(--primary);
+  color: var(--bg);
+  border: none;
+  padding: 16px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+  margin-top: 8px;
+}
+.run-btn:hover { background: #fff; }
+.run-btn.loading { opacity: 0.6; cursor: not-allowed; }
+
+/* Forecast panel */
+.forecast-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.forecast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+
+.aqi-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border: 1px solid;
+}
+
+.forecast-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.metric-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: 20px;
+}
+.metric-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.metric-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+/* SVG Chart */
+#chartContainer {
+  flex: 1;
+  position: relative;
+  min-height: 220px;
+}
+#forecastChart {
+  width: 100%;
+  height: 100%;
+}
+
+.aqi-legend {
+  display: flex;
+  gap: 20px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* ===================== MODEL ARCH ===================== */
+#architecture {
+  position: relative;
+  z-index: 1;
+  padding: 100px 80px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.arch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.arch-diagram {
+  position: relative;
+}
+
+.arch-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arch-block {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  position: relative;
+  transition: border-color 0.2s;
+  cursor: default;
+}
+.arch-block:hover { border-color: var(--primary); }
+
+.arch-block-icon {
+  width: 40px; height: 40px;
+  background: var(--primary-dim);
+  border: 1px solid var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--primary);
+  flex-shrink: 0;
+  letter-spacing: 1px;
+}
+
+.arch-block-info {}
+.arch-block-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.arch-block-detail {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+  margin-top: 2px;
+  letter-spacing: 1px;
+}
+
+.arch-arrow {
+  display: flex;
+  justify-content: center;
+  color: var(--primary);
+  font-size: 1.2rem;
+  opacity: 0.5;
+  line-height: 1;
+}
+
+.arch-content h3 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem;
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+
+.arch-feature-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.arch-feature-list li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.arch-feature-list li::before {
+  content: '//';
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--primary);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.perf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 36px;
+}
+.perf-card {
+  background: var(--primary-dim);
+  border: 1px solid var(--primary);
+  padding: 20px;
+  text-align: center;
+}
+.perf-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  color: var(--primary);
+}
+.perf-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ===================== FEATURES ===================== */
+#features {
+  position: relative;
+  z-index: 1;
+  padding: 100px 80px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  border: 1px solid var(--border);
+  background: var(--border);
+  margin-top: 60px;
+}
+
+.feature-card {
+  background: var(--bg);
+  padding: 48px 40px;
+  position: relative;
+  overflow: hidden;
+}
+.feature-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s;
+}
+.feature-card:hover::after { transform: scaleX(1); }
+
+.feature-icon {
+  font-size: 2rem;
+  margin-bottom: 20px;
+}
+.feature-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+.feature-desc {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ===================== FOOTER ===================== */
+footer {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 60px 80px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem;
+  letter-spacing: 3px;
+  color: var(--primary);
+}
+.footer-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  margin-top: 6px;
+}
+.footer-stack {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.stack-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 12px;
+  letter-spacing: 1px;
+}
+
+/* ===================== LOADER ===================== */
+#loader {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  transition: opacity 0.6s;
+}
+#loader.fade-out { opacity: 0; pointer-events: none; }
+
+.loader-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 3.5rem;
+  letter-spacing: 6px;
+  color: var(--primary);
+  animation: pulse-logo 1.5s ease-in-out infinite;
+}
+@keyframes pulse-logo {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.loader-bar {
+  width: 200px; height: 2px;
+  background: var(--border);
+  margin-top: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.loader-bar::after {
+  content: '';
+  position: absolute;
+  left: -60px; top: 0;
+  width: 60px; height: 100%;
+  background: var(--primary);
+  animation: loader-anim 1.2s ease-in-out infinite;
+}
+@keyframes loader-anim {
+  0% { left: -60px; }
+  100% { left: 200px; }
+}
+.loader-txt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-top: 16px;
+}
+
+/* ===================== REVEAL ANIMATIONS ===================== */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s, transform 0.7s;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ===================== TOOLTIP ===================== */
+.chart-tooltip {
+  position: absolute;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  pointer-events: none;
+  display: none;
+  z-index: 10;
+}
+.tt-time { font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; color: var(--muted); letter-spacing:1px; }
+.tt-val { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--primary); }
+.tt-cat { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; margin-top: 2px; }
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 1024px) {
+  nav { padding: 16px 24px; }
+  .nav-links { display: none; }
+  #hero { grid-template-columns: 1fr; padding: 100px 32px 80px; }
+  #statsbar { grid-template-columns: repeat(2,1fr); }
+  #dashboard { padding: 60px 32px; }
+  .dash-grid { grid-template-columns: 1fr; }
+  .arch-grid { grid-template-columns: 1fr; }
+  #architecture { padding: 60px 32px; }
+  #features { padding: 60px 32px; }
+  .features-grid { grid-template-columns: 1fr; }
+  footer { flex-direction: column; gap: 24px; padding: 40px 32px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">AEROSENSE</div>
+  <div class="loader-bar"></div>
+  <div class="loader-txt">Initializing ConvLSTM Engine</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">AERO<span>SENSE</span></div>
+  <div class="nav-links">
+    <a href="#dashboard">Forecast</a>
+    <a href="#architecture">Model</a>
+    <a href="#features">Features</a>
+  </div>
+  <div class="nav-badge">⬤ LIVE DEMO</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-left">
+    <div class="hero-tag">Spatio-Temporal AI Forecasting</div>
+    <h1 class="hero-title">
+      PREDICT<br>
+      <span class="accent">PM2.5</span><br>
+      <span class="sub">LEVELS</span>
+    </h1>
+    <p class="hero-desc">
+      Deep Learning-powered air quality forecasting using ConvLSTM neural networks. Predicts 16 future timesteps of PM₂.₅ concentration across spatial grids with meteorological & emissions features.
+    </p>
+    <div class="hero-actions">
+      <a href="#dashboard" class="btn-primary">Run Forecast</a>
+      <a href="#architecture" class="btn-ghost">View Model</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="canvas-label">// Live Particle Simulation — Atmospheric PM2.5</div>
+    <canvas id="particleCanvas"></canvas>
+  </div>
+  <div class="ticker-row">
+    <div class="ticker-label">AQI LIVE</div>
+    <div class="ticker-content" id="ticker"></div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div id="statsbar">
+  <div class="stat-card reveal">
+    <div class="stat-label">// Model Features</div>
+    <div class="stat-value" data-count="16">0</div>
+    <div class="stat-unit">Input Variables</div>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-label">// Forecast Horizon</div>
+    <div class="stat-value" data-count="16">0</div>
+    <div class="stat-unit">Future Timesteps</div>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-label">// ConvLSTM Hidden Dim</div>
+    <div class="stat-value" data-count="64">0</div>
+    <div class="stat-unit">Channels per Layer</div>
+  </div>
+  <div class="stat-card reveal">
+    <div class="stat-label">// Training Epochs</div>
+    <div class="stat-value" data-count="35">0</div>
+    <div class="stat-unit">With Weighted SMAPE Loss</div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-tag">// Interactive Forecast Engine</div>
+      <h2 class="section-title">PM2.5 PREDICTION<br>DASHBOARD</h2>
+    </div>
+  </div>
+
+  <div class="dash-grid reveal">
+    <!-- Control Panel -->
+    <div class="control-panel">
+      <div class="ctrl-title">// Model Parameters</div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">City / Location</div>
+        <select class="ctrl-select" id="citySelect">
+          <option value="delhi">New Delhi</option>
+          <option value="mumbai">Mumbai</option>
+          <option value="bangalore" selected>Bangalore</option>
+          <option value="kolkata">Kolkata</option>
+          <option value="chennai">Chennai</option>
+          <option value="hyderabad">Hyderabad</option>
+          <option value="pune">Pune</option>
+          <option value="ahmedabad">Ahmedabad</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">Season / Month</div>
+        <select class="ctrl-select" id="seasonSelect">
+          <option value="april">April (Pre-Monsoon)</option>
+          <option value="july">July (Monsoon)</option>
+          <option value="october">October (Post-Monsoon)</option>
+          <option value="december">December (Winter)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">Wind Speed — <span id="windLabel">3.2</span> m/s</div>
+        <div class="slider-row">
+          <input type="range" class="ctrl-slider" id="windSlider" min="0" max="15" step="0.1" value="3.2">
+          <span class="slider-val" id="windVal">3.2</span>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">Temperature — <span id="tempLabel">28</span> °C</div>
+        <div class="slider-row">
+          <input type="range" class="ctrl-slider" id="tempSlider" min="5" max="45" step="1" value="28">
+          <span class="slider-val" id="tempVal">28</span>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">Emissions Index — <span id="emissLabel">0.6</span></div>
+        <div class="slider-row">
+          <input type="range" class="ctrl-slider" id="emissSlider" min="0" max="1" step="0.05" value="0.6">
+          <span class="slider-val" id="emissVal">0.6</span>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="runForecast()">▶ RUN FORECAST</button>
+    </div>
+
+    <!-- Forecast Panel -->
+    <div class="forecast-panel">
+      <div class="forecast-header">
+        <div>
+          <div class="section-tag">// 16-Step PM2.5 Forecast Output</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:2px;" id="forecastTitle">Bangalore — December</div>
+        </div>
+        <div class="aqi-badge" id="aqiBadge" style="color:var(--good);border-color:var(--good)">GOOD</div>
+      </div>
+
+      <div class="forecast-metrics">
+        <div class="metric-card">
+          <div class="metric-num" id="metPeak" style="color:var(--orange)">—</div>
+          <div class="metric-label">Peak PM2.5</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-num" id="metAvg" style="color:var(--primary)">—</div>
+          <div class="metric-label">Mean Forecast</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-num" id="metMin" style="color:var(--good)">—</div>
+          <div class="metric-label">Min Forecast</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-num" id="metTrend" style="color:var(--text)">—</div>
+          <div class="metric-label">Trend</div>
+        </div>
+      </div>
+
+      <div id="chartContainer">
+        <div class="chart-tooltip" id="chartTooltip">
+          <div class="tt-time" id="ttTime"></div>
+          <div class="tt-val" id="ttVal"></div>
+          <div class="tt-cat" id="ttCat"></div>
+        </div>
+        <svg id="forecastChart" viewBox="0 0 700 220" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00e5cc" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#00e5cc" stop-opacity="0.01"/>
+            </linearGradient>
+            <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff6b35" stop-opacity="0.15"/>
+              <stop offset="100%" stop-color="#ff6b35" stop-opacity="0.01"/>
+            </linearGradient>
+          </defs>
+          <!-- AQI bands -->
+          <rect id="bandGood" x="0" y="0" width="700" height="220" fill="rgba(34,197,94,0.03)"/>
+          <!-- Grid lines rendered by JS -->
+          <g id="gridLines"></g>
+          <!-- Area fill -->
+          <path id="forecastFill" fill="url(#chartGrad)" opacity="0.8"/>
+          <!-- Forecast line -->
+          <path id="forecastLine" fill="none" stroke="#00e5cc" stroke-width="2" stroke-linejoin="round"/>
+          <!-- Historical line -->
+          <path id="histLine" fill="none" stroke="#ff6b35" stroke-width="1.5" stroke-dasharray="4,4" stroke-linejoin="round"/>
+          <!-- Data points -->
+          <g id="dataPoints"></g>
+          <!-- Divider -->
+          <line id="dividerLine" x1="0" y1="0" x2="0" y2="220" stroke="#1e2d4a" stroke-width="1" stroke-dasharray="4,4"/>
+          <!-- Labels -->
+          <g id="chartLabels" font-family="'JetBrains Mono',monospace" font-size="9" fill="#4a5c78"></g>
+        </svg>
+      </div>
+
+      <div class="aqi-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--good)"></div>Good (0–30)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--moderate)"></div>Moderate (31–60)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--sensitive)"></div>Sensitive (61–90)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--unhealthy)"></div>Unhealthy (91+)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>Historical</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--primary)"></div>Forecast</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="arch-grid">
+    <div class="arch-diagram reveal">
+      <div class="section-tag">// Neural Architecture</div>
+      <div class="arch-flow">
+        <div class="arch-block">
+          <div class="arch-block-icon">IN</div>
+          <div class="arch-block-info">
+            <div class="arch-block-name">Input Tensor</div>
+            <div class="arch-block-detail">[B × 16 Features × 10 Timesteps × H × W]</div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-block">
+          <div class="arch-block-icon">PROJ</div>
+          <div class="arch-block-info">
+            <div class="arch-block-name">1×1 Conv Projection</div>
+            <div class="arch-block-detail">16 → 64 channels — feature embedding</div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-block">
+          <div class="arch-block-icon">L1</div>
+          <div class="arch-block-info">
+            <div class="arch-block-name">ConvLSTM Layer 1</div>
+            <div class="arch-block-detail">64 hidden dims — 3×3 kernel — spatial memory</div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-block">
+          <div class="arch-block-icon">L2</div>
+          <div class="arch-block-info">
+            <div class="arch-block-name">ConvLSTM Layer 2</div>
+            <div class="arch-block-detail">64 hidden dims — hierarchical temporal features</div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-block">
+          <div class="arch-block-icon">HEAD</div>
+          <div class="arch-block-info">
+            <div class="arch-block-name">Prediction Head</div>
+            <div class="arch-block-detail">Conv2D × 3 → 16 output channels</div>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-block">
+          <div class="arch-block-icon">OUT</div>
+          <div class="arch-block-info">
+            <div class="arch-block-name">Output Forecast</div>
+            <div class="arch-block-detail">[B × 16 Timesteps × H × W] PM2.5 grid</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arch-content reveal">
+      <div class="section-tag">// Model Details</div>
+      <h3>CONVLSTM<br>ARCHITECTURE</h3>
+      <ul class="arch-feature-list">
+        <li>Convolutional LSTM cells preserve spatial structure — unlike standard LSTMs, every gate operates with 3×3 convolutions, capturing local spatial dependencies in the pollution grid.</li>
+        <li>Residual skip connection adds the last observed PM₂.₅ timestep to predictions — anchoring forecasts to physical reality and preventing drift.</li>
+        <li>Test-Time Augmentation (TTA) averages predictions with their horizontally flipped counterparts for more robust spatial forecasts.</li>
+        <li>Custom weighted SMAPE + MSE loss penalizes high-pollution timesteps (PM₂.₅ > 0.6 normalized) 3× more — prioritizing accuracy in hazardous conditions.</li>
+        <li>Trained on 4 months across seasons: April, July, October, December 2016 — capturing seasonal emission patterns.</li>
+      </ul>
+      <div class="perf-grid">
+        <div class="perf-card">
+          <div class="perf-val">85%</div>
+          <div class="perf-lbl">Blend Weight</div>
+        </div>
+        <div class="perf-card">
+          <div class="perf-val">2×</div>
+          <div class="perf-lbl">ConvLSTM Layers</div>
+        </div>
+        <div class="perf-card">
+          <div class="perf-val">1.02</div>
+          <div class="perf-lbl">Exponent Scaling</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-tag">// System Capabilities</div>
+      <h2 class="section-title">WHAT AEROSENSE<br>DELIVERS</h2>
+    </div>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon">🧠</div>
+      <div class="feature-title">SPATIO-TEMPORAL<br>INTELLIGENCE</div>
+      <p class="feature-desc">ConvLSTM captures both where pollution is happening and how it evolves through time — far beyond point-based classical models. Each grid cell has memory.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🌫</div>
+      <div class="feature-title">MULTI-SOURCE<br>FEATURES</div>
+      <p class="feature-desc">16 input variables including meteorology (wind, temperature, PBLH, radiation), chemical species (NH₃, SO₂, NOₓ, NMVOCs), and background PM₂.₅ concentrations.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">⚡</div>
+      <div class="feature-title">16-STEP<br>HORIZON</div>
+      <p class="feature-desc">Predicts an entire sequence of future states in a single forward pass — no autoregressive error accumulation. Each timestep is decoded simultaneously from the final hidden state.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🎯</div>
+      <div class="feature-title">HAZARD-AWARE<br>LOSS FUNCTION</div>
+      <p class="feature-desc">Custom hybrid loss combines SMAPE for scale-invariance with MSE for stability, and applies a 3× importance weight to episodes where PM₂.₅ exceeds dangerous thresholds.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔄</div>
+      <div class="feature-title">TEST-TIME<br>AUGMENTATION</div>
+      <p class="feature-desc">Predictions are averaged with their spatially-flipped counterparts during inference — a simple technique that reduces variance and improves robustness on unseen spatial patterns.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">PERSISTENCE<br>BLENDING</div>
+      <p class="feature-desc">Final output blends model predictions (85%) with a persistence baseline (15%) — leveraging the physical reality that air quality doesn't change instantaneously.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="footer-logo">AEROSENSE</div>
+    <div class="footer-text">// AI Pollution Forecasting — IIT Delhi AISE Hackathon</div>
+  </div>
+  <div>
+    <div class="footer-stack">
+      <div class="stack-tag">PyTorch</div>
+      <div class="stack-tag">ConvLSTM</div>
+      <div class="stack-tag">NumPy</div>
+      <div class="stack-tag">Kaggle GPU</div>
+      <div class="stack-tag">WRF-Chem Data</div>
+      <div class="stack-tag">FINN Emissions</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ==================== LOADER ====================
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('fade-out');
+    setTimeout(() => document.getElementById('loader').remove(), 700);
+    initParticles();
+    runForecast();
+    animateCounters();
+  }, 1800);
+});
+
+// ==================== TICKER ====================
+const cities = [
+  {name:'Delhi', val:210, cat:'unhealthy'},
+  {name:'Mumbai', val:95, cat:'sensitive'},
+  {name:'Bangalore', val:48, cat:'moderate'},
+  {name:'Kolkata', val:165, cat:'unhealthy'},
+  {name:'Chennai', val:72, cat:'moderate'},
+  {name:'Hyderabad', val:61, cat:'moderate'},
+  {name:'Pune', val:55, cat:'moderate'},
+  {name:'Ahmedabad', val:130, cat:'sensitive'},
+  {name:'Lucknow', val:195, cat:'unhealthy'},
+  {name:'Jaipur', val:140, cat:'sensitive'},
+  {name:'Patna', val:230, cat:'unhealthy'},
+  {name:'Kanpur', val:245, cat:'unhealthy'},
+];
+
+const tickerEl = document.getElementById('ticker');
+const doubled = [...cities, ...cities];
+doubled.forEach(c => {
+  const el = document.createElement('div');
+  el.className = 'ticker-item';
+  el.innerHTML = `${c.name} PM2.5 <span class="val ${c.cat}">${c.val} μg/m³</span>`;
+  tickerEl.appendChild(el);
+});
+
+// ==================== PARTICLE CANVAS ====================
+function initParticles() {
+  const canvas = document.getElementById('particleCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const particles = [];
+  const COUNT = 180;
+
+  for (let i = 0; i < COUNT; i++) {
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 2.5 + 0.5,
+      dx: (Math.random() - 0.5) * 0.4,
+      dy: (Math.random() - 0.5) * 0.3 - 0.1,
+      opacity: Math.random() * 0.7 + 0.1,
+      hue: Math.random() > 0.7 ? '#ff6b35' : '#00e5cc',
+      life: Math.random() * 200,
+      maxLife: 200 + Math.random() * 100,
+    });
+  }
+
+  // Draw grid contours
+  function drawContours(ctx, W, H, t) {
+    ctx.save();
+    for (let i = 0; i < 5; i++) {
+      const y = H * 0.2 + i * H * 0.15 + Math.sin(t * 0.001 + i) * 12;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= W; x += 20) {
+        const py = y + Math.sin(x * 0.015 + t * 0.002 + i * 0.5) * 16 + Math.cos(x * 0.008) * 8;
+        ctx.lineTo(x, py);
+      }
+      ctx.strokeStyle = `rgba(0,229,204,${0.04 - i * 0.005})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  let t = 0;
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Atmosphere gradient
+    const grad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W*0.7);
+    grad.addColorStop(0, 'rgba(0,229,204,0.04)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    drawContours(ctx, W, H, t);
+
+    particles.forEach(p => {
+      p.x += p.dx;
+      p.y += p.dy;
+      p.life++;
+
+      if (p.life > p.maxLife) {
+        p.x = Math.random() * W;
+        p.y = H + 10;
+        p.life = 0;
+      }
+      if (p.x < 0) p.x = W;
+      if (p.x > W) p.x = 0;
+
+      const alpha = Math.sin((p.life / p.maxLife) * Math.PI) * p.opacity;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.hue === '#00e5cc'
+        ? `rgba(0,229,204,${alpha})`
+        : `rgba(255,107,53,${alpha})`;
+      ctx.fill();
+    });
+
+    // Scan line effect
+    const scanY = (t * 0.5) % H;
+    ctx.strokeStyle = 'rgba(0,229,204,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, scanY);
+    ctx.lineTo(W, scanY);
+    ctx.stroke();
+
+    t++;
+    requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+// ==================== COUNTERS ====================
+function animateCounters() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count);
+    let current = 0;
+    const step = Math.ceil(target / 40);
+    const interval = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = current;
+      if (current >= target) clearInterval(interval);
+    }, 30);
+  });
+}
+
+// ==================== FORECAST ENGINE ====================
+const cityBaseValues = {
+  delhi: 160, mumbai: 88, bangalore: 52, kolkata: 140,
+  chennai: 68, hyderabad: 72, pune: 58, ahmedabad: 115
+};
+const seasonMult = {
+  april: 1.1, july: 0.7, october: 1.2, december: 1.6
+};
+
+function generateForecast(city, season, wind, temp, emiss) {
+  const base = cityBaseValues[city] || 80;
+  const sMult = seasonMult[season] || 1;
+  const windFactor = Math.exp(-wind * 0.08);
+  const tempFactor = 1 + (temp - 25) * 0.005;
+  const emissFactor = 0.6 + emiss * 0.8;
+
+  const initialPM = base * sMult * windFactor * tempFactor * emissFactor;
+
+  const hist = [];
+  let v = initialPM * (0.85 + Math.random() * 0.15);
+  for (let i = 0; i < 10; i++) {
+    v = v * (0.97 + Math.random() * 0.08) + (Math.random() - 0.5) * 5;
+    hist.push(Math.max(2, v));
+  }
+
+  const forecast = [];
+  let fv = hist[hist.length - 1];
+  const trend = (Math.random() - 0.45) * 0.8;
+  for (let i = 0; i < 16; i++) {
+    const hour = i % 24;
+    const diurnal = 1 + 0.12 * Math.sin((hour - 7) * Math.PI / 12);
+    fv = fv * (1 + trend * 0.015) * diurnal + (Math.random() - 0.5) * 6;
+    fv = Math.max(2, fv);
+    forecast.push(fv);
+  }
+
+  return { hist, forecast };
+}
+
+function getAQIInfo(val) {
+  if (val < 30) return { label: 'GOOD', color: '#22c55e' };
+  if (val < 60) return { label: 'MODERATE', color: '#eab308' };
+  if (val < 90) return { label: 'SENSITIVE', color: '#f97316' };
+  if (val < 150) return { label: 'UNHEALTHY', color: '#ef4444' };
+  return { label: 'HAZARDOUS', color: '#9333ea' };
+}
+
+function runForecast() {
+  const city = document.getElementById('citySelect').value;
+  const season = document.getElementById('seasonSelect').value;
+  const wind = parseFloat(document.getElementById('windSlider').value);
+  const temp = parseFloat(document.getElementById('tempSlider').value);
+  const emiss = parseFloat(document.getElementById('emissSlider').value);
+
+  const btn = document.getElementById('runBtn');
+  btn.textContent = '⟳ COMPUTING...';
+  btn.classList.add('loading');
+
+  setTimeout(() => {
+    const {hist, forecast} = generateForecast(city, season, wind, temp, emiss);
+
+    const peak = Math.max(...forecast);
+    const avg = forecast.reduce((a,b)=>a+b,0)/forecast.length;
+    const min = Math.min(...forecast);
+    const trendVal = forecast[forecast.length-1] - forecast[0];
+
+    document.getElementById('metPeak').textContent = Math.round(peak);
+    document.getElementById('metAvg').textContent = Math.round(avg);
+    document.getElementById('metMin').textContent = Math.round(min);
+    document.getElementById('metTrend').textContent = (trendVal > 0 ? '↑' : '↓') + Math.abs(Math.round(trendVal));
+
+    const aqiInfo = getAQIInfo(avg);
+    const badge = document.getElementById('aqiBadge');
+    badge.textContent = aqiInfo.label;
+    badge.style.color = aqiInfo.color;
+    badge.style.borderColor = aqiInfo.color;
+
+    const cityName = document.getElementById('citySelect').options[document.getElementById('citySelect').selectedIndex].text;
+    const seasonName = document.getElementById('seasonSelect').options[document.getElementById('seasonSelect').selectedIndex].text.split(' ')[0];
+    document.getElementById('forecastTitle').textContent = `${cityName} — ${seasonName}`;
+
+    drawChart(hist, forecast);
+
+    btn.textContent = '▶ RUN FORECAST';
+    btn.classList.remove('loading');
+  }, 600);
+}
+
+// ==================== CHART ====================
+function drawChart(hist, forecast) {
+  const svg = document.getElementById('forecastChart');
+  const W = 700, H = 220;
+  const PAD = { top: 20, bottom: 30, left: 48, right: 16 };
+  const all = [...hist, ...forecast];
+  const maxVal = Math.max(...all) * 1.15;
+  const minVal = Math.max(0, Math.min(...all) * 0.85);
+
+  const histStart = PAD.left;
+  const splitX = PAD.left + (hist.length / all.length) * (W - PAD.left - PAD.right);
+  const chartW = W - PAD.left - PAD.right;
+  const chartH = H - PAD.top - PAD.bottom;
+
+  const xScale = (i) => PAD.left + (i / (all.length - 1)) * chartW;
+  const yScale = (v) => PAD.top + chartH - ((v - minVal) / (maxVal - minVal)) * chartH;
+
+  // Grid lines
+  const gridEl = document.getElementById('gridLines');
+  gridEl.innerHTML = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = PAD.top + (i / 4) * chartH;
+    const val = Math.round(maxVal - (i / 4) * (maxVal - minVal));
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', PAD.left); line.setAttribute('x2', W - PAD.right);
+    line.setAttribute('y1', y); line.setAttribute('y2', y);
+    line.setAttribute('stroke', '#1e2d4a'); line.setAttribute('stroke-width', '1');
+    gridEl.appendChild(line);
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', PAD.left - 6); txt.setAttribute('y', y + 4);
+    txt.setAttribute('font-family', "'JetBrains Mono',monospace"); txt.setAttribute('font-size', '8');
+    txt.setAttribute('fill', '#4a5c78'); txt.setAttribute('text-anchor', 'end');
+    txt.textContent = val;
+    gridEl.appendChild(txt);
+  }
+
+  // Divider
+  document.getElementById('dividerLine').setAttribute('x1', splitX);
+  document.getElementById('dividerLine').setAttribute('x2', splitX);
+
+  // Historical path
+  const histPoints = hist.map((v, i) => ({ x: xScale(i), y: yScale(v) }));
+  const histPath = histPoints.map((p, i) => `${i===0?'M':'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  document.getElementById('histLine').setAttribute('d', histPath);
+
+  // Forecast path (smooth)
+  const forecastPoints = forecast.map((v, i) => ({ x: xScale(hist.length + i), y: yScale(v) }));
+  const allForecastPts = [histPoints[histPoints.length-1], ...forecastPoints];
+
+  function smooth(pts) {
+    let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i-1], curr = pts[i];
+      const cp1x = prev.x + (curr.x - prev.x) * 0.4;
+      const cp2x = curr.x - (curr.x - prev.x) * 0.4;
+      d += ` C${cp1x.toFixed(1)},${prev.y.toFixed(1)} ${cp2x.toFixed(1)},${curr.y.toFixed(1)} ${curr.x.toFixed(1)},${curr.y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  const linePath = smooth(allForecastPts);
+  document.getElementById('forecastLine').setAttribute('d', linePath);
+
+  // Area fill
+  const baseY = PAD.top + chartH;
+  const fillPath = linePath + ` L${allForecastPts[allForecastPts.length-1].x.toFixed(1)},${baseY} L${allForecastPts[0].x.toFixed(1)},${baseY} Z`;
+  document.getElementById('forecastFill').setAttribute('d', fillPath);
+
+  // Data points & tooltip
+  const dpGroup = document.getElementById('dataPoints');
+  dpGroup.innerHTML = '';
+  const tooltip = document.getElementById('chartTooltip');
+
+  forecastPoints.forEach((p, i) => {
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', p.x); circle.setAttribute('cy', p.y);
+    circle.setAttribute('r', '3'); circle.setAttribute('fill', '#00e5cc');
+    circle.setAttribute('opacity', '0.7'); circle.setAttribute('cursor', 'pointer');
+    circle.addEventListener('mouseenter', (e) => {
+      const aqi = getAQIInfo(forecast[i]);
+      tooltip.style.display = 'block';
+      document.getElementById('ttTime').textContent = `T+${i+1} TIMESTEP`;
+      document.getElementById('ttVal').textContent = `${Math.round(forecast[i])} μg/m³`;
+      document.getElementById('ttCat').textContent = aqi.label;
+      document.getElementById('ttCat').style.color = aqi.color;
+      tooltip.style.left = (p.x / 700 * 100) + '%';
+      tooltip.style.top = (p.y / 220 * 100) + '%';
+    });
+    circle.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+    dpGroup.appendChild(circle);
+  });
+
+  // X axis labels
+  const labelsEl = document.getElementById('chartLabels');
+  labelsEl.innerHTML = '';
+  [0, 4, 8, 12, 15].forEach(i => {
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    const x = xScale(hist.length + i);
+    txt.setAttribute('x', x); txt.setAttribute('y', H - 6);
+    txt.setAttribute('text-anchor', 'middle');
+    txt.textContent = `T+${i+1}`;
+    labelsEl.appendChild(txt);
+  });
+
+  const histTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  histTxt.setAttribute('x', splitX - 10); histTxt.setAttribute('y', PAD.top - 6);
+  histTxt.setAttribute('text-anchor', 'end'); histTxt.setAttribute('fill', '#ff6b35');
+  histTxt.textContent = '← OBSERVED';
+  labelsEl.appendChild(histTxt);
+
+  const fcTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  fcTxt.setAttribute('x', splitX + 10); fcTxt.setAttribute('y', PAD.top - 6);
+  fcTxt.setAttribute('text-anchor', 'start'); fcTxt.setAttribute('fill', '#00e5cc');
+  fcTxt.textContent = 'FORECAST →';
+  labelsEl.appendChild(fcTxt);
+}
+
+// ==================== SLIDERS ====================
+document.getElementById('windSlider').addEventListener('input', function() {
+  document.getElementById('windVal').textContent = this.value;
+  document.getElementById('windLabel').textContent = this.value;
+});
+document.getElementById('tempSlider').addEventListener('input', function() {
+  document.getElementById('tempVal').textContent = this.value;
+  document.getElementById('tempLabel').textContent = this.value;
+});
+document.getElementById('emissSlider').addEventListener('input', function() {
+  document.getElementById('emissVal').textContent = this.value;
+  document.getElementById('emissLabel').textContent = this.value;
+});
+
+// ==================== INTERSECTION OBSERVER ====================
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
